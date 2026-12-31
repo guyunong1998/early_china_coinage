@@ -165,6 +165,7 @@ export function ContextCard({
   siteCode,
   isDevMode,
   breakdownSlot,
+  detailSlot,
   totalCoins,
   onSaved,
   onDeleted,
@@ -177,6 +178,7 @@ export function ContextCard({
   siteCode: string
   isDevMode: boolean
   breakdownSlot?: React.ReactNode
+  detailSlot?: React.ReactNode
   totalCoins?: number | null
   onSaved?: (ctx: Context) => void
   onDeleted?: () => void
@@ -222,6 +224,7 @@ export function ContextCard({
           </>
         )}
       />
+      {detailSlot}
     </div>
   )
 }

@@ -2,6 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import SinglePointMap from '@/components/map/SinglePointMap'
 import { SiteDetailTabs } from '@/components/site/SiteDetailTabs'
+import { SitePlan } from '@/components/site/SitePlan'
+import { ImageGrid, ImageSource } from '@/components/site/ImageGrid'
+import { getSiteMedia } from '@/lib/site-media'
 import { SiteRecordSection } from '@/components/site/SiteRecordSection'
 import {
   SiteMintOrigins,
@@ -352,6 +355,8 @@ export async function SiteDetailContent({ site_code, authorized }: { site_code: 
   )
   const mintHrefByMintId = new Map(mints.map((m) => [m.id, `/mints/${m.mint_code}`]))
 
+  const media = getSiteMedia(site_code)
+
   const mintOrigins =
     summary?.lat != null && summary.lng != null ? buildMintOrigins(finds, mints) : null
 
@@ -443,6 +448,32 @@ export async function SiteDetailContent({ site_code, authorized }: { site_code: 
             </p>
             {biBlock(infoTextZh, infoTextEn)}
           </div>
+
+          {media.images.length > 0 && (
+            <div className="mt-4 border-t border-gray-100 pt-3">
+              <p className="mb-2 text-xs eyebrow text-gray-700">
+                <T k="site.media.title" />
+              </p>
+              <ImageGrid images={media.images.filter((i) => !i.markers)} className="grid-cols-2" />
+              {media.images
+                .filter((i) => i.markers)
+                .map((plan) => (
+                  <div key={plan.file} className="mt-3">
+                    <SitePlan
+                      image={plan}
+                      tombs={media.contexts}
+                      names={Object.fromEntries(
+                        contexts.map((ctx) => [
+                          ctx.context_original_code,
+                          { zh: ctx.context_name_zh ?? ctx.context_code, en: ctx.context_name_en ?? '' },
+                        ])
+                      )}
+                    />
+                  </div>
+                ))}
+              <ImageSource source={media.source} />
+            </div>
+          )}
         </Panel>
       </div>
 
@@ -506,6 +537,7 @@ export async function SiteDetailContent({ site_code, authorized }: { site_code: 
       <div className="mt-8">
         <SiteDetailTabs
           siteCode={site_code}
+          tombs={media.contexts}
           contexts={contexts}
           finds={finds}
           isDevMode={authorized}
