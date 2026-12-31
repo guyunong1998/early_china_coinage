@@ -1,22 +1,22 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useSource } from '@/components/site/SourceContext'
 import { TombDialog, type TombName } from '@/components/site/TombDialog'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
-import type { ContextMedia, SiteImage } from '@/lib/site-media'
+import type { SiteImage } from '@/lib/site-media'
 
 /** A cemetery plan whose marked tombs open their details. */
 export function SitePlan({
   image,
-  tombs,
   names,
 }: {
   image: SiteImage
-  tombs: Record<string, ContextMedia>
   /** Titles keyed by the original tomb number. */
   names: Record<string, TombName>
 }) {
   const { lang, t } = useLanguage()
+  const tombs = useSource().source?.contexts ?? {}
   const large = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState<string | null>(null)
   const label = (lang === 'zh' ? image.label_zh : image.label_en) ?? image.label_zh ?? image.file
@@ -91,7 +91,7 @@ export function SitePlan({
       </dialog>
 
       {open && (
-        <TombDialog media={tombs[open]} name={names[open] ?? { zh: open, en: open }} onClose={() => setOpen(null)} />
+        <TombDialog code={open} name={names[open] ?? { zh: open, en: open }} onClose={() => setOpen(null)} />
       )}
     </figure>
   )

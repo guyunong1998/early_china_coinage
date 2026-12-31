@@ -5,7 +5,6 @@ import { ContextCard } from '@/components/site/ContextCard'
 import { CoinTypePieChart, type PieChild, type PieGroup, type UnquantifiedChild } from '@/components/site/CoinTypePieChart'
 import { FindRow } from '@/components/site/FindRow'
 import { TombDetail } from '@/components/site/TombDetail'
-import type { ContextMedia } from '@/lib/site-media'
 import { CitationsSection } from '@/components/sources/CitationsSection'
 import { ClickHint } from '@/components/ui/ClickHint'
 import { Tabs } from '@/components/ui/Tabs'
@@ -242,7 +241,6 @@ function attachUnquantifiedToGroups(
 
 type SiteDetailTabsProps = {
   /** Tomb data and images, keyed by context_original_code. */
-  tombs?: Record<string, ContextMedia>
   siteCode: string
   contexts: Context[]
   finds: Find[]
@@ -304,7 +302,6 @@ export function SiteDetailTabs({
   resolvedTargets = new Map(),
   coinTypeHrefByHierarchyId = new Map(),
   mintHrefByMintId = new Map(),
-  tombs = {},
 }: SiteDetailTabsProps) {
   const { t } = useLanguage()
   const [contexts, setContexts] = useState(initialContexts)
@@ -404,9 +401,9 @@ export function SiteDetailTabs({
               key={ctx.context_code}
               ctx={ctx}
               detailSlot={
-                tombs[ctx.context_original_code ?? ''] && (
+                ctx.context_original_code && (
                   <TombDetail
-                    media={tombs[ctx.context_original_code ?? '']}
+                    code={ctx.context_original_code}
                     name={{ zh: ctx.context_name_zh ?? ctx.context_code, en: ctx.context_name_en ?? '' }}
                   />
                 )

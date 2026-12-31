@@ -1,4 +1,4 @@
-import type { SiteImage, Source } from '@/lib/site-media'
+import type { SiteImage } from '@/lib/site-media'
 
 type Lang = 'zh' | 'en'
 
@@ -46,15 +46,5 @@ export function ImageGrid({
         </li>
       ))}
     </ul>
-  )
-}
-
-export function ImageSource({ source, lang }: { source?: Source; lang?: Lang }) {
-  if (!source) return null
-  return (
-    <div className="mt-3 text-xs text-gray-500">
-      {lang !== 'en' && source.zh && <p>{source.zh}</p>}
-      {lang !== 'zh' && source.en && <p className="italic text-gray-400">{source.en}</p>}
-    </div>
   )
 }

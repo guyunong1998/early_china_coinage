@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { ImageGrid, ImageSource } from '@/components/site/ImageGrid'
+import { ImageGrid } from '@/components/site/ImageGrid'
+import { SourceSwitch, useSource } from '@/components/site/SourceContext'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import type { DictionaryKey } from '@/lib/i18n/dictionary'
-import type { ContextMedia } from '@/lib/site-media'
 
 const MATERIALS = ['pottery', 'bronze', 'iron', 'shell', 'bone', 'glass', 'other'] as const
 const GRID = 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-6'
@@ -14,14 +14,17 @@ type SectionId = 'info' | 'coins' | 'goods'
 export type TombName = { zh: string; en: string }
 
 /** One tomb's data, coins and grave goods. Open while mounted. */
-export function TombDialog({ media, name, onClose }: { media: ContextMedia; name: TombName; onClose: () => void }) {
+export function TombDialog({ code, name, onClose }: { code: string; name: TombName; onClose: () => void }) {
   const { lang, t } = useLanguage()
+  const { source } = useSource()
   const dialog = useRef<HTMLDialogElement>(null)
   const sections = useRef<Partial<Record<SectionId, HTMLElement | null>>>({})
 
   useEffect(() => dialog.current?.showModal(), [])
 
-  const of = (kind: string) => media.images.filter((i) => i.kind === kind)
+  const tomb = source?.contexts[code]
+  const label = source?.labels[code]
+  const of = (kind: string) => (tomb?.images ?? []).filter((i) => i.kind === kind)
   const plans = of('plan')
   const coins = of('coin')
   const goods = of('artifact')
@@ -42,12 +45,15 @@ export function TombDialog({ media, name, onClose }: { media: ContextMedia; name
     >
       <div className="flex h-full flex-col">
         <div className="panel-header flex items-center justify-between gap-3 px-4 py-2">
-          <h3 className="text-sm font-bold">{lang === 'zh' ? name.zh : name.en || name.zh}</h3>
+          <h3 className="text-sm font-bold">
+            {lang === 'zh' ? name.zh : name.en || name.zh}
+            {label && <span className="ml-2 font-normal">{t('site.source.printedAs').replace('{number}', label)}</span>}
+          </h3>
           <button type="button" onClick={() => dialog.current?.close()} className="text-sm underline">
             {t('site.tomb.close')}
           </button>
         </div>
-        <div className="flex flex-wrap gap-2 border-b border-brand/30 px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-brand/30 px-4 py-2">
           {jumps.map((item) => (
             <button
               key={item.id}
@@ -58,6 +64,9 @@ export function TombDialog({ media, name, onClose }: { media: ContextMedia; name
               {item.label} ↓
             </button>
           ))}
+          <div className="ml-auto">
+            <SourceSwitch />
+          </div>
         </div>
 
         <div className="flex-1 space-y-8 overflow-y-auto p-4">
@@ -65,7 +74,8 @@ export function TombDialog({ media, name, onClose }: { media: ContextMedia; name
             <div className={`grid gap-6 ${plans.length ? 'md:grid-cols-[2fr_3fr]' : ''}`}>
               {plans.length > 0 && <ImageGrid images={plans} lang={lang} className="grid-cols-1 content-start" tall />}
               <dl className="text-sm">
-                {media.info.map(([labelZh, labelEn, valueZh, valueEn]) => (
+                {!tomb && <p className="text-gray-500">{t('site.source.noTomb')}</p>}
+                {tomb?.info.map(([labelZh, labelEn, valueZh, valueEn]) => (
                   <div key={labelZh} className="grid grid-cols-[100px_1fr] gap-3 border-b border-gray-100 py-1.5">
                     <dt className="font-semibold text-gray-700">{lang === 'zh' ? labelZh : labelEn}</dt>
                     <dd className="text-gray-800">
@@ -111,7 +121,7 @@ export function TombDialog({ media, name, onClose }: { media: ContextMedia; name
             </section>
           )}
 
-          <ImageSource source={media.source} lang={lang} />
+          {source?.citation && <p className="text-xs text-gray-500">{source.citation[lang]}</p>}
         </div>
       </div>
     </dialog>

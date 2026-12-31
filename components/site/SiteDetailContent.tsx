@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import SinglePointMap from '@/components/map/SinglePointMap'
 import { SiteDetailTabs } from '@/components/site/SiteDetailTabs'
-import { SitePlan } from '@/components/site/SitePlan'
-import { ImageGrid, ImageSource } from '@/components/site/ImageGrid'
+import { SiteLocationMaps, SiteSources } from '@/components/site/SiteSources'
+import { SourceProvider } from '@/components/site/SourceContext'
 import { getSiteMedia } from '@/lib/site-media'
 import { SiteRecordSection } from '@/components/site/SiteRecordSection'
 import {
@@ -361,194 +361,179 @@ export async function SiteDetailContent({ site_code, authorized }: { site_code: 
     summary?.lat != null && summary.lng != null ? buildMintOrigins(finds, mints) : null
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className="text-sm text-brand hover:underline">
-          <T k="site.back" />
-        </Link>
-        {!authorized && (
-          <Link href={`/sites/${site_code}/edit`} className="text-sm text-brand hover:underline">
-            Edit
+    <SourceProvider media={media}>
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="mb-4 flex items-center justify-between">
+          <Link href="/" className="text-sm text-brand hover:underline">
+            <T k="site.back" />
           </Link>
-        )}
-      </div>
-
-      {/* ── site title ── */}
-      <div className="mb-5">
-        <h1 className="font-serif text-2xl font-semibold text-gray-900">
-          {site.site_name_zh ?? site_code}
-          {site.site_name_en && (
-            <span className="ml-3 text-lg font-normal italic text-gray-500">
-              {site.site_name_en}
-            </span>
+          {!authorized && (
+            <Link href={`/sites/${site_code}/edit`} className="text-sm text-brand hover:underline">
+              Edit
+            </Link>
           )}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {[site.province_zh, site.city_zh, site.county_zh].filter(Boolean).join(' · ')}
-          {site.province_en && (
-            <span className="ml-2 muted-italic">
-              {[site.province_en, site.city_en, site.county_en].filter(Boolean).join(', ')}
-            </span>
-          )}
-        </p>
-      </div>
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* ── Location ── */}
-        <Panel header={<T k="site.location.title" />}>
-          <dl>
-            <Row labelKey="site.row.province">{bi(site.province_zh, site.province_en)}</Row>
-            <Row labelKey="site.row.city">{bi(site.city_zh, site.city_en)}</Row>
-            <Row labelKey="site.row.county">{bi(site.county_zh, site.county_en)}</Row>
-            <Row labelKey="site.row.latLong">{formatCoordinates(site.lat, site.lng)}</Row>
-            <Row labelKey="site.row.locationDetails">
-              {biBlock(site.location_detail_zh, site.location_detail_en)}
-            </Row>
-          </dl>
-          {mapSite && mapSite.lat != null && mapSite.lng != null && (
-            <div className="mt-4 overflow-hidden border border-brand/20">
-              <SinglePointMap
-                lat={mapSite.lat}
-                lng={mapSite.lng}
-                label={
-                  mapSite.site_name_en
-                    ? `${mapSite.site_name_zh ?? '未命名遗址 (Unnamed site)'} (${mapSite.site_name_en})`
-                    : (mapSite.site_name_zh ?? '未命名遗址 (Unnamed site)')
-                }
-                height="280px"
-                zoom={10}
-                boundarySite={mapSite}
-              />
-            </div>
-          )}
-        </Panel>
-
-        {/* ── Information ── */}
-        <Panel header={<T k="site.information.title" />}>
-          <dl>
-            <Row labelKey="site.row.id">
-              <span className="font-mono text-xs">{site.site_code}</span>
-            </Row>
-            <Row labelKey="site.row.permalink">
-              <span className="break-all text-xs">
-                {permalink}
-                <CopyButton value={permalink} />
+        {/* ── site title ── */}
+        <div className="mb-5">
+          <h1 className="font-serif text-2xl font-semibold text-gray-900">
+            {site.site_name_zh ?? site_code}
+            {site.site_name_en && (
+              <span className="ml-3 text-lg font-normal italic text-gray-500">
+                {site.site_name_en}
               </span>
-            </Row>
-            <Row labelKey="site.row.siteType">{bi(site.site_type_zh ?? summary?.site_type_zh, site.site_type_en ?? summary?.site_type_en)}</Row>
-            <Row labelKey="site.row.period">{bi(site.period_zh, site.period_en)}</Row>
-            <Row labelKey="site.row.findRecords">{formatNumber(summary?.find_record_count ?? finds.length)}</Row>
-            <Row labelKey="site.row.totalCoins">{formatNumber(totalCoins)}</Row>
-          </dl>
+            )}
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {[site.province_zh, site.city_zh, site.county_zh].filter(Boolean).join(' · ')}
+            {site.province_en && (
+              <span className="ml-2 muted-italic">
+                {[site.province_en, site.city_en, site.county_en].filter(Boolean).join(', ')}
+              </span>
+            )}
+          </p>
+        </div>
 
-          {/* Keep description area visible: prefer remark, fallback to description */}
-          <div className="mt-4 border-t border-gray-100 pt-3 text-sm">
-            <p className="mb-1 text-xs eyebrow text-gray-700">
-              <T k="site.descriptionLabel" />
-            </p>
-            {biBlock(infoTextZh, infoTextEn)}
-          </div>
-
-          {media.images.length > 0 && (
-            <div className="mt-4 border-t border-gray-100 pt-3">
-              <p className="mb-2 text-xs eyebrow text-gray-700">
-                <T k="site.media.title" />
-              </p>
-              <ImageGrid images={media.images.filter((i) => !i.markers)} className="grid-cols-2" />
-              {media.images
-                .filter((i) => i.markers)
-                .map((plan) => (
-                  <div key={plan.file} className="mt-3">
-                    <SitePlan
-                      image={plan}
-                      tombs={media.contexts}
-                      names={Object.fromEntries(
-                        contexts.map((ctx) => [
-                          ctx.context_original_code,
-                          { zh: ctx.context_name_zh ?? ctx.context_code, en: ctx.context_name_en ?? '' },
-                        ])
-                      )}
-                    />
-                  </div>
-                ))}
-              <ImageSource source={media.source} />
-            </div>
-          )}
-        </Panel>
-      </div>
-
-      <div className="mt-6">
-        <Panel header={<T k="site.classification.title" />}>
-          <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* ── Location ── */}
+          <Panel header={<T k="site.location.title" />}>
             <dl>
-              <Row labelKey="site.row.classification">{linkedList(classificationItems, resolveCoinType)}</Row>
-              <Row labelKey="siteTabs.row.inscriptions">{bilingualList(inscriptionPairs)}</Row>
-            </dl>
-            <dl>
-              <Row labelKey="siteTabs.row.states">{bilingualList(statePairs)}</Row>
-              <Row labelKey="siteTabs.row.mints">{linkedList(mintItems, resolveMint)}</Row>
-              <Row labelKey="siteTabs.row.precision" hintKey="siteTabs.row.precisionHint">
-                {formatNumber(site.precision_level ?? summary?.precision_level)}
+              <Row labelKey="site.row.province">{bi(site.province_zh, site.province_en)}</Row>
+              <Row labelKey="site.row.city">{bi(site.city_zh, site.city_en)}</Row>
+              <Row labelKey="site.row.county">{bi(site.county_zh, site.county_en)}</Row>
+              <Row labelKey="site.row.latLong">{formatCoordinates(site.lat, site.lng)}</Row>
+              <Row labelKey="site.row.locationDetails">
+                {biBlock(site.location_detail_zh, site.location_detail_en)}
               </Row>
             </dl>
-          </div>
-        </Panel>
-      </div>
-
-      {mintOrigins && mintOrigins.matched.length > 0 && (
-        <div className="mt-6">
-          <Panel header={<T k="site.mintOrigins.title" />}>
-            <SiteMintOrigins
-              site={{
-                site_code,
-                name_zh: site.site_name_zh,
-                name_en: site.site_name_en,
-                lat: summary!.lat as number,
-                lng: summary!.lng as number,
-              }}
-              mints={mintOrigins.matched}
-              mintTypeKeys={mintOrigins.mintTypeKeys}
-              typeOptions={mintOrigins.typeOptions}
-            />
-            {mintOrigins.unmatched.length > 0 && (
-              <p className="mt-3 text-xs text-gray-500">
-                <ClickHint
-                  hint={mintOrigins.unmatched
-                    .map((m) => (m.mint_en ? `${m.mint_zh} (${m.mint_en})` : m.mint_zh))
-                    .join('、')}
-                  className="hint-underline"
-                >
-                  <T k="site.mintOrigins.unmapped" vars={{ count: mintOrigins.unmatched.length }} /> ⓘ
-                </ClickHint>
-              </p>
+            {mapSite && mapSite.lat != null && mapSite.lng != null && (
+              <div className="mt-4 overflow-hidden border border-brand/20">
+                <SinglePointMap
+                  lat={mapSite.lat}
+                  lng={mapSite.lng}
+                  label={
+                    mapSite.site_name_en
+                      ? `${mapSite.site_name_zh ?? '未命名遗址 (Unnamed site)'} (${mapSite.site_name_en})`
+                      : (mapSite.site_name_zh ?? '未命名遗址 (Unnamed site)')
+                  }
+                  height="280px"
+                  zoom={10}
+                  boundarySite={mapSite}
+                />
+              </div>
             )}
+            <SiteLocationMaps />
+          </Panel>
+
+          {/* ── Information ── */}
+          <Panel header={<T k="site.information.title" />}>
+            <dl>
+              <Row labelKey="site.row.id">
+                <span className="font-mono text-xs">{site.site_code}</span>
+              </Row>
+              <Row labelKey="site.row.permalink">
+                <span className="break-all text-xs">
+                  {permalink}
+                  <CopyButton value={permalink} />
+                </span>
+              </Row>
+              <Row labelKey="site.row.siteType">{bi(site.site_type_zh ?? summary?.site_type_zh, site.site_type_en ?? summary?.site_type_en)}</Row>
+              <Row labelKey="site.row.period">{bi(site.period_zh, site.period_en)}</Row>
+              <Row labelKey="site.row.findRecords">{formatNumber(summary?.find_record_count ?? finds.length)}</Row>
+              <Row labelKey="site.row.totalCoins">{formatNumber(totalCoins)}</Row>
+            </dl>
+
+            {/* Keep description area visible: prefer remark, fallback to description */}
+            <div className="mt-4 border-t border-gray-100 pt-3 text-sm">
+              <p className="mb-1 text-xs eyebrow text-gray-700">
+                <T k="site.descriptionLabel" />
+              </p>
+              {biBlock(infoTextZh, infoTextEn)}
+            </div>
+
+            <SiteSources
+              names={Object.fromEntries(
+                contexts.map((ctx) => [
+                  ctx.context_original_code,
+                  { zh: ctx.context_name_zh ?? ctx.context_code, en: ctx.context_name_en ?? '' },
+                ])
+              )}
+            />
           </Panel>
         </div>
-      )}
 
-      {authorized && (
         <div className="mt-6">
-          <Panel header="Site Record (dev only)">
-            <SiteRecordSection site={site} />
+          <Panel header={<T k="site.classification.title" />}>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <dl>
+                <Row labelKey="site.row.classification">{linkedList(classificationItems, resolveCoinType)}</Row>
+                <Row labelKey="siteTabs.row.inscriptions">{bilingualList(inscriptionPairs)}</Row>
+              </dl>
+              <dl>
+                <Row labelKey="siteTabs.row.states">{bilingualList(statePairs)}</Row>
+                <Row labelKey="siteTabs.row.mints">{linkedList(mintItems, resolveMint)}</Row>
+                <Row labelKey="siteTabs.row.precision" hintKey="siteTabs.row.precisionHint">
+                  {formatNumber(site.precision_level ?? summary?.precision_level)}
+                </Row>
+              </dl>
+            </div>
           </Panel>
         </div>
-      )}
 
-      <div className="mt-8">
-        <SiteDetailTabs
-          siteCode={site_code}
-          tombs={media.contexts}
-          contexts={contexts}
-          finds={finds}
-          isDevMode={authorized}
-          coinIssues={coinIssues}
-          structuredSourceLinks={structuredSourceLinks}
-          sourcesByCode={sourcesByCode}
-          resolvedTargets={resolvedTargets}
-          coinTypeHrefByHierarchyId={coinTypeHrefByHierarchyId}
-          mintHrefByMintId={mintHrefByMintId}
-        />
+        {mintOrigins && mintOrigins.matched.length > 0 && (
+          <div className="mt-6">
+            <Panel header={<T k="site.mintOrigins.title" />}>
+              <SiteMintOrigins
+                site={{
+                  site_code,
+                  name_zh: site.site_name_zh,
+                  name_en: site.site_name_en,
+                  lat: summary!.lat as number,
+                  lng: summary!.lng as number,
+                }}
+                mints={mintOrigins.matched}
+                mintTypeKeys={mintOrigins.mintTypeKeys}
+                typeOptions={mintOrigins.typeOptions}
+              />
+              {mintOrigins.unmatched.length > 0 && (
+                <p className="mt-3 text-xs text-gray-500">
+                  <ClickHint
+                    hint={mintOrigins.unmatched
+                      .map((m) => (m.mint_en ? `${m.mint_zh} (${m.mint_en})` : m.mint_zh))
+                      .join('、')}
+                    className="hint-underline"
+                  >
+                    <T k="site.mintOrigins.unmapped" vars={{ count: mintOrigins.unmatched.length }} /> ⓘ
+                  </ClickHint>
+                </p>
+              )}
+            </Panel>
+          </div>
+        )}
+
+        {authorized && (
+          <div className="mt-6">
+            <Panel header="Site Record (dev only)">
+              <SiteRecordSection site={site} />
+            </Panel>
+          </div>
+        )}
+
+        <div className="mt-8">
+          <SiteDetailTabs
+            siteCode={site_code}
+            contexts={contexts}
+            finds={finds}
+            isDevMode={authorized}
+            coinIssues={coinIssues}
+            structuredSourceLinks={structuredSourceLinks}
+            sourcesByCode={sourcesByCode}
+            resolvedTargets={resolvedTargets}
+            coinTypeHrefByHierarchyId={coinTypeHrefByHierarchyId}
+            mintHrefByMintId={mintHrefByMintId}
+          />
+        </div>
       </div>
-    </div>
+    </SourceProvider>
   )
 }
